@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}New Screening · ClearID{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="eyebrow">IDENTITY DOCUMENT REVIEW</div>
+  <h1>Screen a document.<br><span>See the signals clearly.</span></h1>
+  <p>Review image integrity, extracted fields, format checks, and optional face similarity in one preliminary report.</p>
+  <div class="hero-note"><span class="note-icon">i</span> Automated indicators are not proof of identity. Always verify documents with trusted sources.</div>
+</section>
+<section class="content-grid">
+  <div class="card upload-card">
+    <div class="card-heading"><div><div class="eyebrow">START A REVIEW</div><h2>Upload identity document</h2></div><span class="step-badge">01</span></div>
+    <form method="post" enctype="multipart/form-data" class="screening-form">
+      <label class="field-label" for="document_type">Document type</label>
+      <select id="document_type" name="document_type" required>
+        {% for doc_type in document_types %}<option value="{{ doc_type }}" {% if loop.first %}selected{% endif %}>{{ doc_type }}</option>{% endfor %}
+      </select>
+      <label class="field-label" for="document">Identity document image</label>
+      <label class="dropzone" for="document"><span class="upload-icon">↑</span><strong>Choose a JPG or PNG image</strong><small>Clear, well-lit images produce better results · max 8 MB</small></label>
+      <input class="file-input" id="document" name="document" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+      <div class="file-name" id="document-name">No document selected</div>
+      <div class="field-row"><label class="field-label" for="reference">Reference face photo <span class="optional">Optional</span></label><small>Compare a detected document face with an authorized reference.</small></div>
+      <label class="reference-picker" for="reference"><span class="photo-icon">＋</span><span><strong>Add reference photo</strong><small>JPG or PNG</small></span></label>
+      <input class="file-input" id="reference" name="reference" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png">
+      <div class="file-name" id="reference-name">No reference photo selected</div>
+      <button class="button button-primary full-button" type="submit">Analyze document <span>→</span></button>
+    </form>
+  </div>
+  <aside class="side-column">
+    <div class="card how-card"><div class="eyebrow">WHAT HAPPENS NEXT</div><h3>One clear screening summary</h3>
+      <div class="process-item"><span class="process-icon blue">◉</span><div><strong>Image forensics</strong><small>ELA heatmap, sharpness and contrast indicators</small></div></div>
+      <div class="process-item"><span class="process-icon teal">⌕</span><div><strong>Text &amp; rule checks</strong><small>OCR field extraction and document-format review</small></div></div>
+      <div class="process-item"><span class="process-icon violet">◇</span><div><strong>Duplicate &amp; face signals</strong><small>Compare with prior records and optional photo</small></div></div>
+    </div>
+    <div class="card sample-card"><div class="eyebrow">TRY THE DEMO</div><h3>Use the sample documents</h3><p>Generated fictional examples, marked for demonstration only.</p><div class="sample-links"><a href="{{ url_for('sample', filename='valid_id.png') }}" download>Download sample 1 <span>↗</span></a><a href="{{ url_for('sample', filename='tampered_id.png') }}" download>Download sample 2 <span>↗</span></a></div></div>
+  </aside>
+</section>
+<section class="trust-strip"><span>LOCAL PROTOTYPE</span><span>SQLite fallback enabled</span><span>Human review recommended</span></section>
+<script>
+  document.querySelectorAll('input[type="file"]').forEach((input) => input.addEventListener('change', () => {
+    const target = document.getElementById(input.id + '-name');
+    target.textContent = input.files.length ? input.files[0].name : (input.id === 'document' ? 'No document selected' : 'No reference photo selected');
+  }));
+</script>
+{% endblock %}

@@ -1,0 +1,7 @@
+flask
+pillow
+mysql-connector-python
+numpy
+opencv-python-headless
+pytesseract
+reportlab

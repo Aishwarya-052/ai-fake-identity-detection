@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Screening Result · ClearID{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/forensics.css') }}">{% endblock %}
+{% block content %}
+<div class="page-heading result-heading"><div><div class="eyebrow">SCREENING COMPLETE · {{ record.id[:8] }}</div><h1>Document review</h1><p>{{ record.document_type }}{% if record.ocr.requested_document_type != record.ocr.detected_document_type %} · Selected: {{ record.ocr.requested_document_type }}{% endif %} <span class="dot">•</span> {{ record.created_at }}</p></div><div class="heading-actions"><a class="button button-secondary" href="{{ url_for('dashboard') }}">History</a><a class="button button-primary" href="{{ url_for('report', screening_id=record.id) }}">Download PDF <span>↓</span></a></div></div>
+<section class="risk-banner risk-{{ 'low-risk' if record.risk_level == 'Low Risk' else 'moderate-risk' if record.risk_level == 'Moderate Risk – Manual Review' else 'high-risk' }}">
+  <div class="risk-symbol">{% if record.risk_level == 'Low Risk' %}✓{% elif record.risk_level == 'High Risk – Forgery Indicators Detected' %}!{% else %}~{% endif %}</div>
+  <div class="risk-summary"><div class="eyebrow">WEIGHTED PRELIMINARY RISK</div><h2>{{ record.risk_level }}</h2><p>Automated indicators assist human reviewers and do not guarantee authenticity.</p></div>
+  <div class="risk-score"><strong>{{ record.risk_assessment.score }}</strong><span>RISK SCORE / 100</span></div>
+  <div class="risk-disclaimer">Review all indicators.<br>Verify with trusted sources.</div>
+</section>
+<section class="card image-comparison">
+  <div class="section-title"><div><div class="eyebrow">IMAGE FORENSICS</div><h2>Original &amp; ELA heatmap</h2></div><span class="metric-pill">ELA score <strong>{{ record.forensics.ela_score }} / 100</strong></span></div>
+  <div class="image-pair"><figure><img src="{{ url_for('media', kind='upload', filename=record.image_name) }}" alt="Uploaded identity document"><figcaption>Original document image</figcaption></figure><figure><img src="{{ url_for('media', kind='heatmap', filename=record.heatmap_name) }}" alt="Error level analysis heatmap"><figcaption>ELA heatmap <span class="caption-help">Bright areas can indicate different compression levels.</span></figcaption></figure></div>
+  <div class="metric-row"><div><span>Sharpness</span><strong>{{ record.forensics.blur_score }}</strong></div><div><span>Contrast</span><strong>{{ record.forensics.contrast_score }}</strong></div><div><span>Image match</span><strong>{% if record.duplicate.is_duplicate %}Duplicate found{% else %}No duplicate{% endif %}</strong></div><div><span>OCR engine</span><strong class="small-metric">{{ record.ocr.engine }}</strong></div></div>
+</section>
+<section class="card forensic-card">
+  <div class="forensic-heading">
+    <div><div class="eyebrow">WEIGHTED RISK SCORE · {{ record.risk_assessment.score }} / 100</div><h2>Forensic &amp; Forgery Detection Breakdown</h2></div>
+    <span class="risk-tier-chip risk-tier-{{ 'low' if record.risk_level == 'Low Risk' else 'moderate' if record.risk_level == 'Moderate Risk – Manual Review' else 'high' }}">{{ record.risk_level }}</span>
+  </div>
+  <div class="forensic-table-wrap">
+    <table class="forensic-table"><thead><tr><th>CHECK</th><th>STATUS</th><th>WEIGHT</th><th>EXPLANATION</th></tr></thead><tbody>
+      {% for check in forensic_breakdown %}<tr><td><strong>{{ check.name }}</strong></td><td><span class="forensic-status status-{{ check.status }}">{{ check.status|title }}</span></td><td>{{ check.weight }}%</td><td>{{ check.message }}</td></tr>{% endfor %}
+    </tbody></table>
+  </div>
+  {% if record.forensics.clone_visualization %}<div class="clone-visualization"><strong>Possible clone matches</strong><img src="{{ url_for('media', kind='clone', filename=record.forensics.clone_visualization) }}" alt="Annotated possible copy-move feature matches"></div>{% endif %}
+  <p class="academic-disclaimer">Academic prototype: automated indicators assist human reviewers and do not guarantee authenticity. Image compression, metadata, heuristics and OCR may produce false positives or false negatives.</p>
+</section>
+<section class="result-grid">
+  <div class="card fields-card"><div class="section-title"><div><div class="eyebrow">OCR EXTRACTION</div><h2>Document details</h2></div><span class="status-tag">Preliminary</span></div>
+    <div class="field-display"><span>Name</span><strong>{{ record.ocr.fields.name or 'Not detected' }}</strong></div>
+    <div class="field-display"><span>Date of birth</span><strong>{{ record.ocr.fields.dob or 'Not detected' }}</strong></div>
+    <div class="field-display"><span>ID number</span><strong>{{ record.ocr.fields.id_number or 'Not detected' }}</strong></div>
+    <div class="field-display"><span>Date of issue</span><strong>{{ record.ocr.fields.issue_date or 'Not detected' }}</strong></div>
+    <div class="field-display"><span>Expiry date</span><strong>{{ record.ocr.fields.expiry_date or 'Not detected' }}</strong></div>
+    <div class="validation-title">VALIDATION CHECKLIST</div>
+    {% for key, check in record.ocr.checks.items() %}<div class="check-row"><span class="check-mark {{ 'passed' if check.passed else 'failed' }}">{{ '✓' if check.passed else '!' }}</span><div><strong>{{ key.replace('_', ' ')|title }}</strong><small>{{ check.message }}</small></div><span class="check-state">{{ 'Pass' if check.passed else 'Review' }}</span></div>{% endfor %}
+  </div>
+  <div class="card signals-card"><div class="eyebrow">ADDITIONAL SIGNALS</div><h2>Face &amp; duplicate checks</h2>
+    <div class="signal-block"><span class="signal-icon">◎</span><div><strong>Face comparison</strong><p>{{ record.face.status }}</p>{% if record.face.similarity is not none %}<div class="similarity-track"><span style="width: {{ record.face.similarity }}%"></span></div><small>{{ record.face.similarity }}% histogram similarity · indicative only</small>{% endif %}</div></div>
+    <div class="signal-block"><span class="signal-icon duplicate-icon">⧉</span><div><strong>Duplicate screening</strong><p>{% if record.duplicate.is_duplicate %}Potential match in prior screening{% else %}No prior ID or image match{% endif %}</p>{% if record.duplicate.matches %}<small>Related record{% if record.duplicate.matches|length > 1 %}s{% endif %}: {{ record.duplicate.matches|join(', ') }}</small>{% endif %}</div></div>
+    <div class="caution-box"><strong>Use this report as a review aid.</strong><p>OCR, image compression analysis and histogram similarity are heuristic. They may miss alterations or flag legitimate images.</p></div>
+  </div>
+</section>
+<div class="bottom-actions"><a href="{{ url_for('index') }}" class="text-link">← Screen another document</a><a class="button button-primary" href="{{ url_for('report', screening_id=record.id) }}">Download PDF report <span>↓</span></a></div>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Screening History · ClearID{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow">RECORDS</div><h1>Screening history</h1><p>Review previously screened documents and download their reports.</p></div><a class="button button-primary" href="{{ url_for('index') }}">＋ New screening</a></div>
+<section class="card history-card">
+  <form class="filter-bar" method="get" action="{{ url_for('dashboard') }}"><label class="search-box"><span>⌕</span><input type="search" name="q" value="{{ query }}" aria-label="Search name, ID, or risk level"></label><select name="type"><option value="">All document types</option>{% for doc_type in document_types %}<option value="{{ doc_type }}" {% if selected_type == doc_type %}selected{% endif %}>{{ doc_type }}</option>{% endfor %}</select><button class="button button-secondary" type="submit">Filter</button>{% if query or selected_type %}<a class="clear-link" href="{{ url_for('dashboard') }}">Clear</a>{% endif %}</form>
+  <div class="table-wrap"><table><thead><tr><th>SCREENING</th><th>DOCUMENT</th><th>NAME / ID NUMBER</th><th>RISK LEVEL</th><th>DATE</th><th></th></tr></thead><tbody>
+    {% for record in records %}<tr><td><a class="record-link" href="{{ url_for('result', screening_id=record.id) }}">#{{ record.id[:8] }}</a></td><td>{{ record.document_type }}</td><td><strong>{{ record.ocr.fields.name or 'Not detected' }}</strong><small>{{ record.ocr.fields.id_number or '—' }}</small></td><td><span class="risk-chip risk-chip-{{ 'low-risk' if record.risk_level == 'Low Risk' else 'needs-review' if record.risk_level == 'Moderate Risk – Manual Review' else 'high-risk' }}">{{ record.risk_level }}</span></td><td>{{ record.created_at[:10] }}</td><td><a class="pdf-link" href="{{ url_for('report', screening_id=record.id) }}">PDF ↓</a></td></tr>
+    {% else %}<tr><td colspan="6"><div class="empty-state"><span>▤</span><strong>No screenings found</strong><p>{% if query or selected_type %}Try a different search or clear the filters.{% else %}Your completed document reviews will appear here.{% endif %}</p>{% if not query and not selected_type %}<a class="button button-primary" href="{{ url_for('index') }}">Start a screening</a>{% endif %}</div></td></tr>{% endfor %}
+  </tbody></table></div>
+  <div class="table-footer">{{ records|length }} screening{% if records|length != 1 %}s{% endif %} shown <span>Stored locally for this prototype</span></div>
+</section>
+{% endblock %}
