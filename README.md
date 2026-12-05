@@ -45,6 +45,12 @@ The app tries MySQL using `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSW
 
 Two fictional, demonstration-only images are generated in `sample_docs/` and are available from the upload page.
 
+## Deploy on Render
+
+Connect this GitHub repository in Render and create a Blueprint from `render.yaml`. The blueprint installs `requirements.txt` and starts the service with `gunicorn app:app`; the Flask development server also binds to `0.0.0.0` and uses Render's `PORT` when run directly.
+
+The blueprint defaults to SQLite as requested. Render's local filesystem is ephemeral by default, so use a managed MySQL database (configure the `MYSQL_*` variables and enable `USE_MYSQL`) or an appropriately persistent disk if screening records and uploaded files must survive redeploys.
+
 ## Development checks
 
 Run the unit tests and syntax check with:

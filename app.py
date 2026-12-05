@@ -30,9 +30,10 @@ app.config.update(
     SECRET_KEY=os.environ.get("FLASK_SECRET_KEY", "local-prototype-change-this-key"),
     MAX_CONTENT_LENGTH=8 * 1024 * 1024,
 )
-INSTANCE.mkdir(parents=True, exist_ok=True)
-UPLOADS.mkdir(parents=True, exist_ok=True)
-HEATMAPS.mkdir(parents=True, exist_ok=True)
+os.makedirs(INSTANCE, exist_ok=True)
+os.makedirs(UPLOADS, exist_ok=True)
+os.makedirs(HEATMAPS, exist_ok=True)
+os.makedirs(ROOT / "static" / "uploads", exist_ok=True)
 ensure_sample_documents(ROOT / "sample_docs")
 database = ScreeningDatabase(INSTANCE / "screening.db")
 
@@ -219,4 +220,5 @@ def health():
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=int(os.environ.get("PORT", "5000")), debug=False)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)
